@@ -1,50 +1,53 @@
-# Welcome to your Expo app 👋
+# VoltFlow Reserve
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+VoltFlow Reserve is the darker, more upmarket reimagining of the EV charging app. It is built as a fresh Expo Router app with a new workflow architecture, a premium dark design system, and local persisted state so it feels like a living product before a backend exists.
 
-## Get started
+## Local folder
 
-1. Install dependencies
+`C:\Projects\EVChargingMobileApp\mobileEv2`
 
-   ```bash
-   npm install
-   ```
+## Workflow
 
-2. Start the app
+The app is intentionally organized around a different product journey:
 
-   ```bash
-   npx expo start
-   ```
+- `Pulse`: command center with the best next action
+- `Journey`: route composer with primary and fallback charging lanes
+- `Session`: reservation, arrival handoff, and live charging
+- `Concierge`: premium support and recovery
+- `Garage`: vehicles, wallet, membership, and saved places
 
-In the output, you'll find options to open the app in a
+Detailed notes live in [docs/workflow.md](C:\Projects\EVChargingMobileApp\mobileEv2\docs\workflow.md).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Local preview
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Live Expo web preview:
 
 ```bash
-npm run reset-project
+npm run web:local
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Static preview:
 
-## Learn more
+```bash
+npm run export:web
+npm run preview:web
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Open:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- `http://localhost:8095`
+- `http://127.0.0.1:8095`
 
-## Join the community
+## What makes this version different
 
-Join our community of developers creating universal apps.
+- Dark-first premium interface
+- Fresh workflow designed from the start instead of retrofitting the first app
+- Separate persistence state from earlier builds
+- Reserve, arrival, recovery, receipt, and wallet flows designed as part of one system
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Next iteration ideas
+
+- Add onboarding and member authentication
+- Add richer motion and transitions
+- Replace seeded data with a lightweight backend
+- Connect the exported web build to Cloudflare Pages
