@@ -16,29 +16,51 @@ import { delay, formatCurrency, formatMinutes } from '@/src/utils/format';
 
 export default function ReserveScreen() {
   const router = useRouter();
-  const { actions, selectedSite } = useAppState();
+  const { actions, selectedSite, selectedVehicle, state } = useAppState();
   const [loading, setLoading] = useState(false);
+  const preferredMethod =
+    state.driverMode === 'Fleet'
+      ? state.paymentMethods.find((method) => method.type === 'Corporate') ?? state.paymentMethods[0]
+      : state.paymentMethods.find((method) => method.preferred) ?? state.paymentMethods[0];
+  const reserveLabel = selectedSite.swapInventoryLabel ? 'Swap locker hold' : 'Fast-charge slot hold';
 
   return (
     <ScreenShell
-      title="Reserve the bay"
-      subtitle="The reserve step turns the route into a promise, which is the emotional center of this new workflow.">
+      title="Reserve and hold"
+      subtitle="Slot booking now protects the user from queues, blocked bays, and fragmented payment steps before arrival.">
       <AppCard style={styles.reserveCard}>
-        <Badge label="Primary lane hold" tone="success" />
+        <Badge label={reserveLabel} tone="success" />
         <Text style={textStyles.title}>{selectedSite.name}</Text>
         <Text style={textStyles.bodyMuted}>
-          The app now commits the experience by holding a room, a bay, and a time window.
+          The booking secures the bay, payment route, and arrival code so the handoff at site feels calm and predictable.
         </Text>
         <SectionTitle title="Reservation summary" />
         <InfoRow label="Bay" value={selectedSite.bayLabel} />
+        <InfoRow label="Vehicle" value={selectedVehicle.name} />
+        <InfoRow label="Arrival window" value="15 min hold before release" />
         <InfoRow label="Queue" value={formatMinutes(selectedSite.waitMinutes)} />
-        <InfoRow label="Energy price" value={`${formatCurrency(selectedSite.pricePerKwh)}/kWh`} />
+        <InfoRow label="Live tariff" value={selectedSite.dynamicTariffLabel} />
+        <InfoRow
+          label="Base price"
+          value={selectedSite.pricePerKwh ? `${formatCurrency(selectedSite.pricePerKwh)}/kWh` : 'Swap-cycle billing'}
+        />
+        <InfoRow label="Checkout route" value={preferredMethod?.label ?? 'Stored payment route'} />
         <InfoRow label="Concierge ETA" value={`${selectedSite.conciergeEtaMinutes} min`} />
+      </AppCard>
+
+      <AppCard>
+        <SectionTitle title="Payment assurance" subtitle="The app bills the exact session amount instead of forcing prepaid wallet balances." />
+        <InfoRow
+          label="Billing mode"
+          value={state.driverMode === 'Fleet' ? state.corporateBillingLabel : 'UPI AutoPay or direct card billing'}
+        />
+        <InfoRow label="Failure protection" value="Instant automated refund if the charger faults at start" />
+        <InfoRow label="Arrival auth" value={selectedSite.offlineAuthModes.join(', ')} />
       </AppCard>
 
       <View style={styles.actionStack}>
         <AppButton
-          label="Confirm reservation"
+          label="Confirm slot and arrival code"
           loading={loading}
           onPress={async () => {
             setLoading(true);
@@ -48,7 +70,7 @@ export default function ReserveScreen() {
             router.push('/arrival');
           }}
         />
-        <AppButton label="Back to journey" variant="secondary" onPress={() => router.back()} />
+        <AppButton label="Back to route planner" variant="secondary" onPress={() => router.back()} />
       </View>
     </ScreenShell>
   );

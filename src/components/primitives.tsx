@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useSegments } from 'expo-router';
-import React, { ReactNode } from 'react';
+import { usePathname, useRouter, useSegments } from 'expo-router';
+import { useFocusEffect, useScrollToTop } from '@react-navigation/native';
+import React, { ReactNode, useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,6 +16,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, gradients, palette, radii, shadows, spacing, textStyles } from '@/src/design/theme';
+import { useAppState } from '@/src/state/app-context';
 import { clampProgress } from '@/src/utils/format';
 
 type ScreenShellProps = {
@@ -32,11 +34,40 @@ export function ScreenShell({
   footer,
   scroll = true,
 }: ScreenShellProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { hydrated, state } = useAppState();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
+  const scrollRef = useRef<ScrollView | null>(null);
   const insideTabs = segments.includes('(tabs)');
   const bottomPadding = spacing.xxxl + insets.bottom + (insideTabs ? 108 : spacing.lg);
   const footerPadding = 188 + insets.bottom;
+  const normalizedPath = pathname === '/(tabs)' ? '/' : pathname;
+  const onboardingGuardActive =
+    hydrated && !state.onboardingComplete && normalizedPath !== '/';
+
+  useScrollToTop(scrollRef);
+
+  useEffect(() => {
+    if (onboardingGuardActive) {
+      router.replace('/');
+    }
+  }, [onboardingGuardActive, router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!scroll) {
+        return undefined;
+      }
+
+      const frame = requestAnimationFrame(() => {
+        scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false });
+      });
+
+      return () => cancelAnimationFrame(frame);
+    }, [scroll])
+  );
 
   const content = (
     <>
@@ -64,8 +95,9 @@ export function ScreenShell({
         <View style={[styles.glow, styles.glowCobalt]} />
         <View style={[styles.glow, styles.glowAccent]} />
       </View>
-      {scroll ? (
+      {onboardingGuardActive ? null : scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingBottom: footer ? footerPadding : bottomPadding },

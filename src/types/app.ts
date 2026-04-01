@@ -1,4 +1,7 @@
 export type VehicleMode = 'scooter' | 'car' | 'fleet';
+export type DriverMode = 'Consumer' | 'Fleet';
+export type AppLanguage = 'English' | 'Hindi' | 'Tamil' | 'Kannada';
+export type SiteStatus = 'Ready' | 'Tight' | 'Watchlist';
 
 export type Vehicle = {
   id: string;
@@ -7,10 +10,12 @@ export type Vehicle = {
   batteryPercent: number;
   rangeKm: number;
   connector: string;
+  maxChargingKw: number;
   profileNote: string;
+  autoChargeLinked: boolean;
+  rfidLabel?: string;
+  supportsSwap: boolean;
 };
-
-export type SiteStatus = 'Ready' | 'Tight' | 'Watchlist';
 
 export type ChargerSite = {
   id: string;
@@ -20,6 +25,7 @@ export type ChargerSite = {
   distanceKm: number;
   etaMinutes: number;
   reliability: number;
+  communityScore: number;
   pricePerKwh: number;
   waitMinutes: number;
   status: SiteStatus;
@@ -33,6 +39,15 @@ export type ChargerSite = {
   compatibleModes: VehicleMode[];
   bayLabel: string;
   notes: string;
+  offlineAuthModes: string[];
+  supportsAutoCharge: boolean;
+  supportsQr: boolean;
+  supportsRfid: boolean;
+  dynamicTariffLabel: string;
+  idlingFeeLabel: string;
+  heavyDutyReady: boolean;
+  swapInventoryLabel?: string;
+  swapTurnaroundMinutes?: number;
 };
 
 export type RouteStop = {
@@ -75,6 +90,9 @@ export type LiveSession = {
   powerKw: number;
   costInr: number;
   progress: number;
+  estimatedCompletionLabel: string;
+  offlineAuthorized: boolean;
+  remoteControlReady: boolean;
 };
 
 export type SessionRecordStatus = 'Completed' | 'Refund pending' | 'Failed start';
@@ -104,8 +122,9 @@ export type ConciergeTicket = {
 export type PaymentMethod = {
   id: string;
   label: string;
-  type: 'UPI' | 'Card';
+  type: 'UPI' | 'Card' | 'Corporate';
   preferred?: boolean;
+  autoPayEnabled?: boolean;
 };
 
 export type SavedPlace = {
@@ -118,10 +137,19 @@ export type FleetVehicle = {
   name: string;
   liveSoc: number;
   nextAssignment: string;
+  telematicsStatus: string;
 };
 
 export type AppState = {
+  onboardingComplete: boolean;
+  language: AppLanguage;
+  driverMode: DriverMode;
   membershipTier: string;
+  corporateBillingLabel: string;
+  accessibilityLabel: string;
+  autoChargeEnabled: boolean;
+  offlineModeReady: boolean;
+  pairedRfidLabel: string;
   selectedVehicleId: string;
   selectedSiteId: string;
   routePlan: RoutePlan;

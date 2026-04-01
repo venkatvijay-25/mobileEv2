@@ -16,21 +16,22 @@ import { delay } from '@/src/utils/format';
 
 export default function ArrivalScreen() {
   const router = useRouter();
-  const { actions, selectedSite, state } = useAppState();
+  const { actions, selectedSite, selectedVehicle, state } = useAppState();
   const [loading, setLoading] = useState(false);
   const [arrived, setArrived] = useState(false);
 
   const reservation = state.reservation;
+  const autoChargeReady = state.autoChargeEnabled && selectedSite.supportsAutoCharge && selectedVehicle.autoChargeLinked;
 
   return (
     <ScreenShell
-      title="Arrival handoff"
-      subtitle="This replaces the usual check-in screen with a more polished arrival transition.">
+      title="Arrival and authentication"
+      subtitle="The app now assumes real-world dead zones and blocked basements, so the start flow stays resilient even without signal.">
       <AppCard style={styles.arrivalCard}>
-        <Badge label="Arrival in motion" tone="info" />
+        <Badge label={arrived ? 'At the charger' : 'Approaching station'} tone="info" />
         <Text style={textStyles.title}>{selectedSite.name}</Text>
         <Text style={textStyles.bodyMuted}>
-          The app keeps the sense of service continuity all the way from reservation into the physical bay.
+          The arrival handoff blends reservation, offline authorization, and Auto Charge so the user does not need to improvise at the bay.
         </Text>
         {reservation ? (
           <>
@@ -41,6 +42,13 @@ export default function ArrivalScreen() {
             <InfoRow label="Hold expires" value={reservation.validUntil} />
           </>
         ) : null}
+        <SectionTitle title="Access stack" />
+        <InfoRow label="Auto Charge" value={autoChargeReady ? 'Ready on plug-in' : 'Manual start lane'} />
+        <InfoRow label="Offline mode" value={state.offlineModeReady ? selectedSite.offlineAuthModes.join(', ') : 'Disabled'} />
+        <InfoRow
+          label="Quick access"
+          value={`${selectedSite.supportsQr ? 'QR scanner' : 'No QR'} * ${selectedSite.supportsRfid ? 'RFID tap' : 'App only'}`}
+        />
       </AppCard>
 
       {!arrived ? (
@@ -55,29 +63,38 @@ export default function ArrivalScreen() {
               setArrived(true);
             }}
           />
-          <AppButton
-            label="Open concierge"
-            variant="secondary"
-            onPress={() => router.push('/(tabs)/concierge')}
-          />
+          <AppButton label="Open support" variant="secondary" onPress={() => router.push('/(tabs)/concierge')} />
         </View>
       ) : (
         <AppCard>
-          <Badge label="At the bay" tone="success" />
+          <Badge label="Authentication ready" tone="success" />
           <Text style={textStyles.title}>You are now at {selectedSite.bayLabel}.</Text>
           <Text style={textStyles.bodyMuted}>
-            From here the flow can start charging cleanly or branch into recovery if the handshake fails.
+            Choose the fastest handshake available. If cellular service drops, BLE or NFC carries the start flow.
           </Text>
+          <InfoRow label="Signal protection" value={state.offlineModeReady ? 'Offline handshake armed' : 'Network required'} />
+          <InfoRow
+            label="Best start route"
+            value={autoChargeReady ? 'Plug in to start automatically' : `Use ${selectedSite.offlineAuthModes[0] ?? 'app auth'} or QR`}
+          />
           <View style={styles.actionStack}>
             <AppButton
-              label="Begin charging"
+              label={autoChargeReady ? 'Plug in and Auto Charge' : 'Authorize and begin charging'}
               onPress={() => {
                 actions.startSession();
                 router.replace('/(tabs)/session');
               }}
             />
             <AppButton
-              label="Start failure flow"
+              label="Use BLE or NFC fallback"
+              variant="secondary"
+              onPress={() => {
+                actions.startSession(undefined, true);
+                router.replace('/(tabs)/session');
+              }}
+            />
+            <AppButton
+              label="Start failure recovery"
               variant="secondary"
               onPress={() => router.push('/recovery/start-failure')}
             />

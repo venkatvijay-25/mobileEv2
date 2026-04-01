@@ -17,15 +17,16 @@ import { formatCurrency, formatDistance, formatMinutes } from '@/src/utils/forma
 export default function ChargerDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { actions, selectedVehicle, sites } = useAppState();
+  const { actions, selectedVehicle, sites, state } = useAppState();
 
   const site = sites.find((item) => item.id === id) ?? sites[0];
   const compatible = site.compatibleModes.includes(selectedVehicle.mode);
+  const autoChargeReady = site.supportsAutoCharge && state.autoChargeEnabled && selectedVehicle.autoChargeLinked;
 
   return (
     <ScreenShell
-      title="Charging room"
-      subtitle="This detail view is meant to feel like selecting a premium room, not just a plug.">
+      title="Station readiness"
+      subtitle="The detail page now combines compatibility, reliability, access methods, and pricing so drivers can commit with confidence.">
       <AppCard style={styles.heroCard}>
         <View style={styles.headerRow}>
           <View style={styles.headerCopy}>
@@ -38,27 +39,51 @@ export default function ChargerDetailsScreen() {
               {site.district} * {site.address}
             </Text>
           </View>
-          <Metric label="Trust" value={`${site.reliability}%`} />
+          <Metric label="Community" value={`${site.communityScore}/5`} />
         </View>
         <View style={styles.metricRow}>
           <Metric label="Distance" value={formatDistance(site.distanceKm)} />
           <Metric label="ETA" value={formatMinutes(site.etaMinutes)} />
           <Metric label="Queue" value={formatMinutes(site.waitMinutes)} />
         </View>
+        <Text style={styles.notes}>{site.notes}</Text>
       </AppCard>
 
       <AppCard>
-        <SectionTitle title="Compatibility and pricing" />
+        <SectionTitle title="Compatibility and access" subtitle="Everything required to start the session, including dead-zone recovery." />
         <InfoRow label="Vehicle profile" value={selectedVehicle.name} />
         <InfoRow label="Compatibility" value={compatible ? 'Ready to host' : 'Not ideal for this profile'} />
         <InfoRow label="Connectors" value={site.connectors.join(', ')} />
         <InfoRow label="Power" value={site.powerLabel} />
-        <InfoRow label="Energy price" value={`${formatCurrency(site.pricePerKwh)}/kWh`} />
-        <InfoRow label="Concierge ETA" value={`${site.conciergeEtaMinutes} min`} />
+        <InfoRow
+          label="Auto Charge"
+          value={
+            autoChargeReady
+              ? 'Armed for plug-and-charge'
+              : site.supportsAutoCharge
+                ? 'Supported after linking vehicle ID'
+                : 'Manual start required'
+          }
+        />
+        <InfoRow label="Offline auth" value={site.offlineAuthModes.join(', ')} />
+        <InfoRow
+          label="QR and RFID"
+          value={`${site.supportsQr ? 'QR' : 'No QR'} * ${site.supportsRfid ? 'RFID ready' : 'App only'}`}
+        />
+        <InfoRow label="Heavy-duty routing" value={site.heavyDutyReady ? 'Depot and bus capable' : 'Passenger EV oriented'} />
       </AppCard>
 
       <AppCard>
-        <SectionTitle title="Room notes and amenities" />
+        <SectionTitle title="Pricing and policies" />
+        <InfoRow label="Dynamic tariff" value={site.dynamicTariffLabel} />
+        <InfoRow label="Base price" value={site.pricePerKwh ? `${formatCurrency(site.pricePerKwh)}/kWh` : 'Swap-cycle billing'} />
+        <InfoRow label="Idling fee" value={site.idlingFeeLabel} />
+        <InfoRow label="Concierge ETA" value={`${site.conciergeEtaMinutes} min`} />
+        <InfoRow label="Last verified" value={site.lastVerified} />
+      </AppCard>
+
+      <AppCard>
+        <SectionTitle title="Amenities and reliability" />
         <View style={styles.amenitiesWrap}>
           {site.amenities.map((amenity) => (
             <Text key={amenity} style={styles.amenityChip}>
@@ -66,19 +91,20 @@ export default function ChargerDetailsScreen() {
             </Text>
           ))}
         </View>
-        <Text style={styles.notes}>{site.notes}</Text>
+        {site.swapInventoryLabel ? <InfoRow label="Swap inventory" value={site.swapInventoryLabel} /> : null}
+        <InfoRow label="Crowd confidence" value={`${site.reliability}% uptime * ${site.communityScore}/5 community`} />
       </AppCard>
 
       <View style={styles.actionStack}>
         <AppButton
-          label={site.reservable ? 'Reserve this room' : 'Send to journey'}
+          label={site.reservable ? 'Book slot and arrival code' : 'Plan route to site'}
           onPress={() => {
             actions.selectSite(site.id);
             router.push(site.reservable ? '/reserve' : '/(tabs)/journey');
           }}
         />
         <AppButton
-          label="Open journey"
+          label="Open route planner"
           variant="secondary"
           onPress={() => {
             actions.selectSite(site.id);

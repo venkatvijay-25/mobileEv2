@@ -13,7 +13,7 @@ export default function EnergyDipScreen() {
   return (
     <ScreenShell
       title="Energy dip alert"
-      subtitle="If confidence drops mid-journey, this branch keeps the premium tone while giving the user a safer plan.">
+      subtitle="If the trip starts to look risky, the app immediately explains the safer route instead of leaving the driver to recalculate mentally.">
       <AppCard style={styles.alertCard}>
         <Badge label="Route confidence changed" tone="warning" />
         <InfoRow label="Current arrival SOC" value={`${state.routePlan.predictedArrivalSoc}%`} />
@@ -25,6 +25,8 @@ export default function EnergyDipScreen() {
         <InfoRow label="Primary detour" value={formatMinutes(primaryStop.etaMinutes)} />
         <InfoRow label="Fallback detour" value={formatMinutes(backupStop.etaMinutes)} />
         <InfoRow label="Fallback concierge" value={`${backupStop.conciergeEtaMinutes} min`} />
+        <InfoRow label="Fallback auth" value={backupStop.offlineAuthModes.join(', ')} />
+        <InfoRow label="Crowd confidence" value={`${backupStop.communityScore}/5 community score`} />
       </AppCard>
 
       <View style={styles.actionStack}>

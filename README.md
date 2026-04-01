@@ -1,6 +1,6 @@
 # VoltFlow Reserve
 
-VoltFlow Reserve is the darker, more upmarket reimagining of the EV charging app. It is built as a fresh Expo Router app with a new workflow architecture, a premium dark design system, and local persisted state so it feels like a living product before a backend exists.
+VoltFlow Reserve is the darker, more upmarket reimagining of the EV charging app. It is built as a fresh Expo Router app with a premium dark design system, local persisted state, and an India-ready product flow so it feels like a living product before a backend exists.
 
 ## Local folder
 
@@ -8,13 +8,13 @@ VoltFlow Reserve is the darker, more upmarket reimagining of the EV charging app
 
 ## Workflow
 
-The app is intentionally organized around a different product journey:
+The app is organized around a practical but premium EV journey:
 
-- `Pulse`: command center with the best next action
-- `Journey`: route composer with primary and fallback charging lanes
-- `Session`: reservation, arrival handoff, and live charging
-- `Concierge`: premium support and recovery
-- `Garage`: vehicles, wallet, membership, and saved places
+- `Pulse`: onboarding, compatibility-first discovery, live status map, and best next action
+- `Journey`: SOC-aware route planner with reserve and fallback logic
+- `Session`: slot hold, arrival auth, live telemetry, and session completion
+- `Concierge`: diagnostics, refunds, multilingual help, and escalation
+- `Garage`: Smart Garage, payment access, fleet mode, telematics, and saved places
 
 Detailed notes live in [docs/workflow.md](C:\Projects\EVChargingMobileApp\mobileEv2\docs\workflow.md).
 
@@ -41,13 +41,15 @@ Open:
 ## What makes this version different
 
 - Dark-first premium interface
-- Fresh workflow designed from the start instead of retrofitting the first app
+- Fresh workflow designed around Indian EV realities instead of retrofitting the first app
 - Separate persistence state from earlier builds
 - Reserve, arrival, recovery, receipt, and wallet flows designed as part of one system
+- Auto Charge, offline charging fallback, swap-friendly lanes, and corporate billing concepts built into the UX
 
 ## Next iteration ideas
 
-- Add onboarding and member authentication
+- Add true multilingual copy and localized content
+- Add onboarding animations and richer state transitions
 - Add richer motion and transitions
 - Replace seeded data with a lightweight backend
 - Connect the exported web build to Cloudflare Pages

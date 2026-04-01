@@ -6,6 +6,7 @@ import {
   AppButton,
   AppCard,
   Badge,
+  InfoRow,
   Metric,
   ScreenShell,
   SectionTitle,
@@ -16,24 +17,36 @@ import { formatDistance, formatMinutes } from '@/src/utils/format';
 
 export default function JourneyScreen() {
   const router = useRouter();
-  const { actions, backupStop, primaryStop, selectedVehicle, state } = useAppState();
+  const { actions, backupStop, primaryStop, selectedVehicle, sites, state } = useAppState();
   const { routePlan } = state;
+  const routeStops = routePlan.stops.map((stop) => ({
+    ...stop,
+    site: sites.find((site) => site.id === stop.siteId),
+  }));
+  const heavyDutySites = sites.filter(
+    (site) => site.heavyDutyReady && site.compatibleModes.includes(selectedVehicle.mode)
+  );
+  const swapSite = sites.find(
+    (site) => Boolean(site.swapInventoryLabel) && site.compatibleModes.includes(selectedVehicle.mode)
+  );
 
   return (
     <ScreenShell
-      title="Journey composer"
-      subtitle="The second-gen workflow turns route planning into a premium lane decision rather than a utilitarian map step.">
+      title="Intelligent route planning"
+      subtitle="Highway routing now balances SOC, charger compatibility, queue risk, and a clean fallback before the user commits to the drive.">
       <View style={styles.heroFrame}>
         <LinearGradient colors={gradients.cobalt} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroGradient}>
           <View style={styles.heroTopRow}>
             <Badge label={routePlan.strategy} tone="info" />
-            <Text style={styles.heroMeta}>{selectedVehicle.name}</Text>
+            <Text style={styles.heroMeta}>
+              {selectedVehicle.name} * {state.driverMode} * {state.language}
+            </Text>
           </View>
           <Text style={styles.heroTitle}>
             {routePlan.origin} to {routePlan.destination}
           </Text>
           <Text style={styles.heroBody}>
-            This planner leads with service confidence, reserve recommendation, and an explicit fallback lane.
+            The planner inserts only compatible charging stops, scores them for trust, and protects the user with a fallback lane if reliability or SOC dips.
           </Text>
           <View style={styles.metricRow}>
             <Metric label="Trip" value={formatDistance(routePlan.distanceKm)} />
@@ -44,48 +57,87 @@ export default function JourneyScreen() {
       </View>
 
       <AppCard>
-        <SectionTitle title="Primary lane" subtitle="The route the app wants you to take." />
+        <SectionTitle title="Trip logic" subtitle="The route is tuned for confidence, not just the shortest detour." />
+        <InfoRow label="Vehicle filter" value={`${selectedVehicle.connector} up to ${selectedVehicle.maxChargingKw} kW`} />
+        <InfoRow label="Reserve recommendation" value={primaryStop.reservable ? 'Book a 15 min arrival window' : 'Walk-in only'} />
+        <InfoRow label="Live queue check" value={`${primaryStop.waitMinutes} min wait at the primary stop`} />
+        <InfoRow label="Offline fallback" value={state.offlineModeReady ? 'BLE and NFC authorization armed' : 'Cellular-first start flow'} />
+      </AppCard>
+
+      <AppCard>
+        <SectionTitle title="Primary lane" subtitle="The main stop the app wants to hold for you." />
         <Text style={styles.stopTitle}>{primaryStop.name}</Text>
         <Text style={textStyles.bodyMuted}>{primaryStop.address}</Text>
         <View style={styles.metricRow}>
           <Metric label="Detour" value={formatMinutes(routePlan.stops[0]?.etaMinutes ?? primaryStop.etaMinutes)} />
           <Metric label="Arrival SOC" value={`${routePlan.stops[0]?.arrivalSoc ?? 38}%`} />
-          <Metric label="Trust" value={`${primaryStop.reliability}%`} />
+          <Metric label="Trust" value={`${primaryStop.communityScore}/5`} />
         </View>
+        <InfoRow label="Dynamic tariff" value={primaryStop.dynamicTariffLabel} />
+        <InfoRow label="Idling policy" value={primaryStop.idlingFeeLabel} />
+        <InfoRow label="Amenity edge" value={primaryStop.amenities.slice(0, 3).join(', ')} />
         <Text style={styles.stopNotes}>{primaryStop.notes}</Text>
       </AppCard>
 
       <AppCard style={styles.backupCard}>
-        <SectionTitle title="Fallback lane" subtitle="Visible by design so anxiety never feels hidden." />
+        <SectionTitle title="Fallback lane" subtitle="Visible by design so anxiety never hides inside the planner." />
         <Text style={styles.stopTitle}>{backupStop.name}</Text>
         <Text style={textStyles.bodyMuted}>{backupStop.address}</Text>
         <View style={styles.metricRow}>
           <Metric label="Detour" value={formatMinutes(routePlan.stops[1]?.etaMinutes ?? backupStop.etaMinutes)} />
           <Metric label="Arrival SOC" value={`${routePlan.stops[1]?.arrivalSoc ?? 20}%`} />
-          <Metric label="Watchlist" value={`${backupStop.reliability}%`} />
+          <Metric label="Watchlist" value={`${backupStop.communityScore}/5`} />
         </View>
+        <InfoRow label="Offline options" value={backupStop.offlineAuthModes.join(', ')} />
+        <InfoRow label="Wait buffer" value={`${backupStop.waitMinutes} min live queue`} />
         <Text style={styles.stopNotes}>{backupStop.notes}</Text>
       </AppCard>
 
       <AppCard style={styles.timelineCard}>
-        <SectionTitle title="Lane logic" />
+        <SectionTitle title="Route steps" subtitle="Every stop stays legible when the user is already on the move." />
         <View style={styles.timelineList}>
-          <Text style={styles.timelineItem}>1. Confirm route to lock the primary premium site.</Text>
-          <Text style={styles.timelineItem}>2. Reserve the bay so arrival feels guaranteed.</Text>
-          <Text style={styles.timelineItem}>3. If energy confidence slips, pivot to the energy-dip alert.</Text>
+          {routeStops.map((stop, index) => (
+            <Text key={stop.siteId} style={styles.timelineItem}>
+              {index + 1}. {stop.laneLabel}: {stop.site?.name ?? stop.siteId} * {formatMinutes(stop.etaMinutes)} * arrival SOC {stop.arrivalSoc}%
+              {stop.reserveRecommended ? ' * reserve advised' : ''}
+            </Text>
+          ))}
         </View>
       </AppCard>
 
+      {swapSite && (selectedVehicle.supportsSwap || state.driverMode === 'Fleet') ? (
+        <AppCard style={styles.swapCard}>
+          <SectionTitle title="Swap option" subtitle="For 2W, 3W, or fast fleet turnover when waiting is unacceptable." />
+          <Text style={styles.stopTitle}>{swapSite.name}</Text>
+          <Text style={textStyles.bodyMuted}>
+            {swapSite.swapInventoryLabel} with an estimated turnaround under {swapSite.swapTurnaroundMinutes} minutes.
+          </Text>
+          <InfoRow label="Auth methods" value={swapSite.offlineAuthModes.join(', ')} />
+          <InfoRow label="Billing" value={swapSite.dynamicTariffLabel} />
+        </AppCard>
+      ) : null}
+
+      {state.driverMode === 'Fleet' ? (
+        <AppCard style={styles.fleetCard}>
+          <SectionTitle title="Fleet corridor" subtitle="Heavy-duty depots and corporate-ready bays stay visible for commercial routing." />
+          {heavyDutySites.map((site) => (
+            <Text key={site.id} style={styles.timelineItem}>
+              {site.name} * {site.powerLabel} * {site.dynamicTariffLabel}
+            </Text>
+          ))}
+        </AppCard>
+      ) : null}
+
       <View style={styles.actionStack}>
         <AppButton
-          label="Reserve primary lane"
+          label="Reserve primary bay"
           onPress={() => {
             actions.selectSite(primaryStop.id);
             router.push('/reserve');
           }}
         />
         <AppButton
-          label="Review energy dip"
+          label="Review energy fallback"
           variant="secondary"
           onPress={() => router.push('/alerts/energy-dip')}
         />
@@ -150,6 +202,12 @@ const styles = StyleSheet.create({
   },
   timelineCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
+  },
+  swapCard: {
+    backgroundColor: 'rgba(108, 140, 255, 0.08)',
+  },
+  fleetCard: {
+    backgroundColor: 'rgba(48, 229, 161, 0.08)',
   },
   timelineList: {
     gap: spacing.sm,

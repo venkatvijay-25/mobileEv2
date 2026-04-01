@@ -1,15 +1,40 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, ReactNode, useContext, useEffect, useReducer, useState } from 'react';
 
-import { initialState, sites, vehicles } from '@/src/data/mock';
-import { AppState, ConciergeTicket, LiveSession, Reservation, SessionRecord } from '@/src/types/app';
+import {
+  buildRoutePlanForVehicle,
+  getPreferredSiteForVehicle,
+  getWorkflowVehicleId,
+  initialState,
+  sites,
+  vehicles,
+} from '@/src/data/mock';
+import {
+  AppLanguage,
+  AppState,
+  ConciergeTicket,
+  DriverMode,
+  LiveSession,
+  Reservation,
+  SessionRecord,
+} from '@/src/types/app';
 
-const STORAGE_KEY = 'mobile-ev2-reserve-state-v1';
+const STORAGE_KEY = 'mobile-ev2-reserve-state-v2';
 
 type Action =
   | { type: 'hydrate'; payload: AppState }
   | { type: 'selectVehicle'; payload: string }
   | { type: 'selectSite'; payload: string }
+  | {
+      type: 'syncWorkflow';
+      payload: Pick<AppState, 'selectedVehicleId' | 'selectedSiteId' | 'routePlan'> &
+        Partial<Pick<AppState, 'driverMode'>>;
+    }
+  | { type: 'setLanguage'; payload: AppLanguage }
+  | { type: 'setDriverMode'; payload: DriverMode }
+  | { type: 'toggleAutoCharge' }
+  | { type: 'toggleOfflineReady' }
+  | { type: 'completeOnboarding' }
   | { type: 'createReservation'; payload: Reservation }
   | { type: 'clearReservation' }
   | { type: 'startSession'; payload: LiveSession }
@@ -26,6 +51,21 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, selectedVehicleId: action.payload };
     case 'selectSite':
       return { ...state, selectedSiteId: action.payload };
+    case 'syncWorkflow':
+      return {
+        ...state,
+        ...action.payload,
+      };
+    case 'setLanguage':
+      return { ...state, language: action.payload };
+    case 'setDriverMode':
+      return { ...state, driverMode: action.payload };
+    case 'toggleAutoCharge':
+      return { ...state, autoChargeEnabled: !state.autoChargeEnabled };
+    case 'toggleOfflineReady':
+      return { ...state, offlineModeReady: !state.offlineModeReady };
+    case 'completeOnboarding':
+      return { ...state, onboardingComplete: true };
     case 'createReservation':
       return {
         ...state,
@@ -79,9 +119,14 @@ type AppContextValue = {
   actions: {
     selectVehicle: (vehicleId: string) => void;
     selectSite: (siteId: string) => void;
+    setLanguage: (language: AppLanguage) => void;
+    setDriverMode: (mode: DriverMode) => void;
+    toggleAutoCharge: () => void;
+    toggleOfflineReady: () => void;
+    completeOnboarding: () => void;
     createReservation: (siteId?: string) => void;
     clearReservation: () => void;
-    startSession: (bayLabel?: string) => void;
+    startSession: (bayLabel?: string, offlineAuthorized?: boolean) => void;
     alternateBayStart: () => void;
     finishSession: () => void;
     rateExperience: (rating: number) => void;
@@ -105,7 +150,7 @@ function buildReservation(siteId: string): Reservation {
   };
 }
 
-function buildLiveSession(siteId: string, bayLabel?: string): LiveSession {
+function buildLiveSession(siteId: string, bayLabel?: string, offlineAuthorized?: boolean): LiveSession {
   const site = sites.find((item) => item.id === siteId) ?? sites[0];
   return {
     siteId,
@@ -117,7 +162,14 @@ function buildLiveSession(siteId: string, bayLabel?: string): LiveSession {
     powerKw: 64,
     costInr: 389.6,
     progress: 0.72,
+    estimatedCompletionLabel: '12 min remaining',
+    offlineAuthorized: offlineAuthorized ?? false,
+    remoteControlReady: true,
   };
+}
+
+function routePlansMatch(left: AppState['routePlan'], right: AppState['routePlan']) {
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 function buildCompletedSession(siteId: string, liveSession: LiveSession | null): SessionRecord {
@@ -146,6 +198,19 @@ function buildConciergeTicket(title: string, summary: string): ConciergeTicket {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [hydrated, setHydrated] = useState(false);
+
+  function buildWorkflowState(vehicleId: string, driverMode: DriverMode, currentSiteId?: string) {
+    const nextVehicleId = getWorkflowVehicleId(vehicleId, driverMode);
+    const nextVehicle = vehicles.find((vehicle) => vehicle.id === nextVehicleId) ?? vehicles[0];
+    const nextRoutePlan = buildRoutePlanForVehicle(nextVehicle, driverMode);
+    const nextSiteId = getPreferredSiteForVehicle(nextVehicle, driverMode, currentSiteId);
+
+    return {
+      selectedVehicleId: nextVehicleId,
+      selectedSiteId: nextSiteId,
+      routePlan: nextRoutePlan,
+    };
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -182,6 +247,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [hydrated, state]);
 
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
+    const workflowState = buildWorkflowState(state.selectedVehicleId, state.driverMode, state.selectedSiteId);
+    if (
+      workflowState.selectedVehicleId !== state.selectedVehicleId ||
+      workflowState.selectedSiteId !== state.selectedSiteId ||
+      !routePlansMatch(workflowState.routePlan, state.routePlan)
+    ) {
+      dispatch({ type: 'syncWorkflow', payload: workflowState });
+    }
+  }, [hydrated, state.driverMode, state.routePlan, state.selectedSiteId, state.selectedVehicleId]);
+
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === state.selectedVehicleId) ?? vehicles[0];
   const selectedSite = sites.find((site) => site.id === state.selectedSiteId) ?? sites[0];
   const primaryStop = sites.find((site) => site.id === state.routePlan.primaryStopId) ?? sites[0];
@@ -198,10 +278,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     backupStop,
     actions: {
       selectVehicle(vehicleId) {
-        dispatch({ type: 'selectVehicle', payload: vehicleId });
+        dispatch({
+          type: 'syncWorkflow',
+          payload: buildWorkflowState(vehicleId, state.driverMode, state.selectedSiteId),
+        });
       },
       selectSite(siteId) {
         dispatch({ type: 'selectSite', payload: siteId });
+      },
+      setLanguage(language) {
+        dispatch({ type: 'setLanguage', payload: language });
+      },
+      setDriverMode(mode) {
+        dispatch({
+          type: 'syncWorkflow',
+          payload: {
+            ...buildWorkflowState(state.selectedVehicleId, mode, state.selectedSiteId),
+            driverMode: mode,
+          },
+        });
+      },
+      toggleAutoCharge() {
+        dispatch({ type: 'toggleAutoCharge' });
+      },
+      toggleOfflineReady() {
+        dispatch({ type: 'toggleOfflineReady' });
+      },
+      completeOnboarding() {
+        dispatch({ type: 'completeOnboarding' });
       },
       createReservation(siteId) {
         dispatch({
@@ -212,16 +316,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearReservation() {
         dispatch({ type: 'clearReservation' });
       },
-      startSession(bayLabel) {
+      startSession(bayLabel, offlineAuthorized) {
         dispatch({
           type: 'startSession',
-          payload: buildLiveSession(state.selectedSiteId, bayLabel),
+          payload: buildLiveSession(state.selectedSiteId, bayLabel, offlineAuthorized),
         });
       },
       alternateBayStart() {
         dispatch({
           type: 'startSession',
-          payload: buildLiveSession(state.selectedSiteId, 'Black Bay 05'),
+          payload: buildLiveSession(state.selectedSiteId, 'Black Bay 05', true),
         });
       },
       finishSession() {

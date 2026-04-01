@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { fonts, palette, radii, shadows } from '@/src/design/theme';
+import { useAppState } from '@/src/state/app-context';
 
 const iconByRoute = {
   index: 'pulse',
@@ -13,6 +14,8 @@ const iconByRoute = {
 } as const;
 
 export default function TabLayout() {
+  const { state } = useAppState();
+
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -43,10 +46,13 @@ export default function TabLayout() {
         ),
       })}>
       <Tabs.Screen name="index" options={{ title: 'Pulse' }} />
-      <Tabs.Screen name="journey" options={{ title: 'Journey' }} />
-      <Tabs.Screen name="session" options={{ title: 'Session' }} />
-      <Tabs.Screen name="concierge" options={{ title: 'Concierge' }} />
-      <Tabs.Screen name="garage" options={{ title: 'Garage' }} />
+      <Tabs.Screen name="journey" options={{ title: 'Journey', href: state.onboardingComplete ? undefined : null }} />
+      <Tabs.Screen name="session" options={{ title: 'Session', href: state.onboardingComplete ? undefined : null }} />
+      <Tabs.Screen
+        name="concierge"
+        options={{ title: 'Concierge', href: state.onboardingComplete ? undefined : null }}
+      />
+      <Tabs.Screen name="garage" options={{ title: 'Garage', href: state.onboardingComplete ? undefined : null }} />
     </Tabs>
   );
 }

@@ -12,20 +12,20 @@ import { useAppState } from '@/src/state/app-context';
 
 const quickServices = [
   {
-    title: 'Payment assurance',
+    title: 'Handshake diagnostics',
+    summary: 'Remote checks for BLE, NFC, QR, RFID, and charger handshake failures.',
+  },
+  {
+    title: 'Instant refund desk',
     summary: 'Fast intervention if payment succeeds but charging does not.',
   },
   {
-    title: 'Remote start assist',
-    summary: 'Specialist support when the charging handshake stalls.',
+    title: 'Blocked bay or ICEing',
+    summary: 'For blocked chargers, expired holds, and arrival confusion at busy sites.',
   },
   {
-    title: 'Arrival help',
-    summary: 'For blocked bays, expired holds, or valet handoff confusion.',
-  },
-  {
-    title: 'Roadside escalation',
-    summary: 'Escalate into on-road support when the charging plan fails entirely.',
+    title: 'Fleet escalation',
+    summary: 'Corporate billing, depot queues, and telematics-linked fleet support.',
   },
 ];
 
@@ -34,26 +34,26 @@ export default function ConciergeScreen() {
 
   return (
     <ScreenShell
-      title="Concierge desk"
-      subtitle="Support is reimagined here as a premium service layer that protects the member experience.">
+      title="Support and diagnostics"
+      subtitle="Support is designed around real charging failures in India, from dead-zone starts to instant refunds and fleet escalations.">
       <AppCard style={styles.heroCard}>
-        <Badge label="White-glove support" tone="info" />
-        <Text style={styles.heroTitle}>Every failure mode routes into a more elevated recovery experience.</Text>
+        <Badge label={`${state.language} support`} tone="info" />
+        <Text style={styles.heroTitle}>24/7 help is available across charging, payment, and hardware diagnostics without leaving the app.</Text>
         <Text style={textStyles.bodyMuted}>
-          This version avoids the generic support-center feel. It reads more like a service desk attached to a premium club.
+          The desk supports regional language help, accessibility-sensitive flows, remote diagnostics, and on-road escalations for consumer and fleet drivers.
         </Text>
         <AppButton
-          label="Open concierge ticket"
+          label="Open new support ticket"
           onPress={() =>
             actions.openConciergeTicket(
-              'Member requested concierge support',
-              'Opened directly from the concierge desk.'
+              'Driver requested live support',
+              'Opened directly from the diagnostics desk.'
             )
           }
         />
       </AppCard>
 
-      <SectionTitle title="Priority services" subtitle="Fast-entry support actions for the most sensitive moments." />
+      <SectionTitle title="Priority services" subtitle="Fast-entry help for the most common failure modes." />
       <View style={styles.serviceGrid}>
         {quickServices.map((service) => (
           <AppCard key={service.title} style={styles.serviceCard}>
@@ -92,10 +92,11 @@ export default function ConciergeScreen() {
       ))}
 
       <AppCard style={styles.escalationCard}>
-        <SectionTitle title="Escalation line" subtitle="The premium version still makes human help feel concrete." />
+        <SectionTitle title="Support channels" subtitle="Human help stays concrete and easy to trust." />
         <View style={styles.escalationList}>
-          <Text style={styles.escalationItem}>Direct member line: 1800-555-VOLT</Text>
-          <Text style={styles.escalationItem}>WhatsApp desk: under 4 minutes average response</Text>
+          <Text style={styles.escalationItem}>Direct support line: 1800-555-VOLT</Text>
+          <Text style={styles.escalationItem}>WhatsApp help desk: under 4 minutes average response</Text>
+          <Text style={styles.escalationItem}>Remote diagnostics: charger handshake checks and station telemetry triggers</Text>
           <Text style={styles.escalationItem}>Roadside escalation: dispatched inside 12 minutes average</Text>
         </View>
       </AppCard>
