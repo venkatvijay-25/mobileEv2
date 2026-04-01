@@ -11,7 +11,9 @@
     "web:local": "expo start --web --port 8095",
     "export:web": "expo export --platform web",
     "preview:web": "node ./scripts/serve-dist.cjs 8095 dist",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "deploy": "npx expo export -p web && wrangler deploy",
+    "preview": "npx expo export -p web && wrangler dev"
   },
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.2",
@@ -48,7 +50,8 @@
     "@types/react": "~19.1.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "wrangler": "^4.79.0"
   },
   "private": true
 }
